@@ -11,16 +11,19 @@ bp = Blueprint('api', __name__, url_prefix='/api')
 @login_required
 def get_products():
     database = db.get_db()
-    # Fetch categories for grouping
-    categories = database.execute("SELECT id, name FROM categories").fetchall()
+    with database.cursor() as cursor:
+        # Fetch categories for grouping
+        cursor.execute("SELECT id, name FROM categories")
+        categories = cursor.fetchall()
 
-    # Fetch active products
-    products = database.execute("""
-        SELECT p.id, p.category_id, p.name, p.price, p.is_inventory_managed, p.stock_quantity, p.image_url, c.name as category_name
-        FROM products p
-        JOIN categories c ON p.category_id = c.id
-        WHERE p.is_active = 1
-    """).fetchall()
+        # Fetch active products
+        cursor.execute("""
+            SELECT p.id, p.category_id, p.name, p.price, p.is_inventory_managed, p.stock_quantity, p.image_url, c.name as category_name
+            FROM products p
+            JOIN categories c ON p.category_id = c.id
+            WHERE p.is_active = TRUE
+        """)
+        products = cursor.fetchall()
 
     products_list = []
     for p in products:

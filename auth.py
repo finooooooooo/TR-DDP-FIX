@@ -13,32 +13,35 @@ def login():
         database = db.get_db()
         error = None
 
-        user = database.execute(
-            'SELECT * FROM users WHERE username = ?', (username,)
-        ).fetchone()
+        with database.cursor() as cursor:
+            cursor.execute(
+                'SELECT * FROM users WHERE username = %s', (username,)
+            )
+            user = cursor.fetchone()
 
-        if user is None:
-            error = 'Incorrect username.'
-        elif not check_password_hash(user['password_hash'], password):
-            error = 'Incorrect password.'
+            if user is None:
+                error = 'Incorrect username.'
+            elif not check_password_hash(user['password_hash'], password):
+                error = 'Incorrect password.'
 
-        if error is None:
-            session.clear()
-            session['user_id'] = user['id']
-            session['role_id'] = user['role_id']
+            if error is None:
+                session.clear()
+                session['user_id'] = user['id']
+                session['role_id'] = user['role_id']
 
-            # Get role name
-            role = database.execute(
-                'SELECT name FROM roles WHERE id = ?', (user['role_id'],)
-            ).fetchone()
-            session['role_name'] = role['name']
+                # Get role name
+                cursor.execute(
+                    'SELECT name FROM roles WHERE id = %s', (user['role_id'],)
+                )
+                role = cursor.fetchone()
+                session['role_name'] = role['name']
 
-            if role['name'] == 'admin':
-                return redirect(url_for('admin.dashboard'))
-            elif role['name'] == 'cashier':
-                return redirect(url_for('pos.index'))
-            else:
-                return redirect(url_for('index'))
+                if role['name'] == 'admin':
+                    return redirect(url_for('admin.dashboard'))
+                elif role['name'] == 'cashier':
+                    return redirect(url_for('pos.index'))
+                else:
+                    return redirect(url_for('index'))
 
         flash(error)
 
@@ -56,6 +59,9 @@ def load_logged_in_user():
     if user_id is None:
         g.user = None
     else:
-        g.user = db.get_db().execute(
-            'SELECT * FROM users WHERE id = ?', (user_id,)
-        ).fetchone()
+        database = db.get_db()
+        with database.cursor() as cursor:
+            cursor.execute(
+                'SELECT * FROM users WHERE id = %s', (user_id,)
+            )
+            g.user = cursor.fetchone()
