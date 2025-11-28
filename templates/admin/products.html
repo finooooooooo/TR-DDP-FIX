@@ -1,0 +1,139 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="mb-6 flex justify-between items-center">
+    <h1 class="text-3xl font-bold text-gray-800">Product Management</h1>
+    <a href="{{ url_for('admin.dashboard') }}" class="text-blue-500 hover:text-blue-700 font-medium">Back to Dashboard</a>
+</div>
+
+<!-- Add Product Form -->
+<div class="bg-white shadow-xl rounded-xl p-6 mb-8">
+    <h2 class="text-xl font-bold text-gray-800 mb-6 border-b pb-2">Add New Product</h2>
+    <form action="{{ url_for('admin.add_product') }}" method="POST">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- Left Column -->
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-gray-700 text-sm font-bold mb-2">Product Name</label>
+                    <input type="text" name="name" required class="w-full border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 shadow-sm" placeholder="e.g. Arabica Roast">
+                </div>
+                <div>
+                    <label class="block text-gray-700 text-sm font-bold mb-2">Category</label>
+                    <select name="category_id" class="w-full border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 shadow-sm">
+                        {% for cat in categories %}
+                        <option value="{{ cat.id }}">{{ cat.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-gray-700 text-sm font-bold mb-2">Price (Rp)</label>
+                    <input type="number" step="1" name="price" required class="w-full border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 shadow-sm" placeholder="e.g. 25000">
+                </div>
+            </div>
+
+            <!-- Right Column -->
+            <div class="space-y-4">
+                 <!-- Managed Toggle -->
+                <div>
+                    <label class="block text-gray-700 text-sm font-bold mb-2">Inventory Logic</label>
+                    <div class="flex items-center">
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" name="is_inventory_managed" class="sr-only peer" onchange="toggleStockInput(this, 'new_stock_container')">
+                            <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                            <span class="ml-3 text-sm font-medium text-gray-900">Manage Stock?</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div id="new_stock_container" class="hidden">
+                    <label class="block text-gray-700 text-sm font-bold mb-2">Initial Stock</label>
+                    <input type="number" name="stock_quantity" value="0" class="w-full border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 shadow-sm">
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-8 flex justify-end">
+            <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded-lg shadow-lg transition transform active:scale-95">
+                Add Product
+            </button>
+        </div>
+    </form>
+</div>
+
+<!-- Product List -->
+<div class="bg-white shadow-xl rounded-xl overflow-hidden">
+    <div class="px-6 py-4 border-b border-gray-100 bg-gray-50">
+        <h2 class="text-lg font-bold text-gray-700 uppercase tracking-wide">Product Inventory</h2>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="min-w-full leading-normal">
+            <thead>
+                <tr>
+                    <th class="px-5 py-3 border-b-2 border-gray-200 bg-gray-50 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Name</th>
+                    <th class="px-5 py-3 border-b-2 border-gray-200 bg-gray-50 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Category</th>
+                    <th class="px-5 py-3 border-b-2 border-gray-200 bg-gray-50 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Price (Rp)</th>
+                    <th class="px-5 py-3 border-b-2 border-gray-200 bg-gray-50 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Stock Control</th>
+                    <th class="px-5 py-3 border-b-2 border-gray-200 bg-gray-50 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Status</th>
+                    <th class="px-5 py-3 border-b-2 border-gray-200 bg-gray-50 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for product in products %}
+                <tr class="hover:bg-gray-50 transition duration-150">
+                    <form action="{{ url_for('admin.edit_product', id=product.id) }}" method="POST">
+                        <td class="px-5 py-4 border-b border-gray-200 text-sm">
+                            <input type="text" name="name" value="{{ product.name }}" class="bg-transparent border-b border-gray-300 focus:border-blue-500 focus:outline-none w-full py-1">
+                        </td>
+                        <td class="px-5 py-4 border-b border-gray-200 text-sm">
+                            <select name="category_id" class="bg-transparent border-b border-gray-300 focus:border-blue-500 focus:outline-none w-full py-1">
+                                {% for cat in categories %}
+                                <option value="{{ cat.id }}" {{ 'selected' if cat.id == product.category_id else '' }}>{{ cat.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </td>
+                        <td class="px-5 py-4 border-b border-gray-200 text-sm">
+                            <input type="number" step="1" name="price" value="{{ product.price | int }}" class="bg-transparent border-b border-gray-300 focus:border-blue-500 focus:outline-none w-24 py-1">
+                        </td>
+                        <td class="px-5 py-4 border-b border-gray-200 text-sm">
+                            <div class="flex flex-col space-y-2">
+                                <label class="relative inline-flex items-center cursor-pointer">
+                                    <input type="checkbox" name="is_inventory_managed" class="sr-only peer" {{ 'checked' if product.is_inventory_managed else '' }} onchange="toggleStockInput(this, 'stock_container_{{ product.id }}')">
+                                    <div class="w-9 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600"></div>
+                                    <span class="ml-2 text-xs text-gray-500">Managed</span>
+                                </label>
+
+                                <div id="stock_container_{{ product.id }}" class="{{ '' if product.is_inventory_managed else 'hidden' }}">
+                                    <input type="number" name="stock_quantity" value="{{ product.stock_quantity }}" class="bg-gray-50 border border-gray-300 rounded text-xs px-2 py-1 w-20">
+                                </div>
+                            </div>
+                        </td>
+                        <td class="px-5 py-4 border-b border-gray-200 text-sm">
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" name="is_active" class="sr-only peer" {{ 'checked' if product.is_active else '' }}>
+                                <div class="w-9 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-green-500"></div>
+                            </label>
+                        </td>
+                        <td class="px-5 py-4 border-b border-gray-200 text-sm">
+                            <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold py-1 px-3 rounded shadow transition">
+                                Update
+                            </button>
+                        </td>
+                    </form>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+function toggleStockInput(checkbox, containerId) {
+    const container = document.getElementById(containerId);
+    if (checkbox.checked) {
+        container.classList.remove('hidden');
+    } else {
+        container.classList.add('hidden');
+    }
+}
+</script>
+{% endblock %}
