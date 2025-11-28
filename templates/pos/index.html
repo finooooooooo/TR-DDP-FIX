@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Coffee Shop POS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 min-h-screen relative">
+
+    <nav class="bg-blue-900 shadow-lg sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <!-- Hamburger Icon -->
+                    <button class="text-white focus:outline-none mr-4">
+                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+                    </button>
+                    <span class="font-bold text-white text-xl">CoffeePOS</span>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <a href="{{ url_for('auth.logout') }}" class="py-2 px-4 text-sm font-medium text-white bg-blue-800 rounded hover:bg-blue-700 transition duration-300">Log Out</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="flex h-[calc(100vh-64px)] overflow-hidden">
+        <!-- LEFT: Product Grid Area -->
+        <div class="w-2/3 flex flex-col p-6">
+            <!-- Category Tabs -->
+            <div class="mb-6 flex space-x-3 overflow-x-auto pb-2 scrollbar-hide" id="category-filter">
+                <!-- JS Populated: Pill tabs -->
+            </div>
+
+            <!-- Grid -->
+            <div class="grid grid-cols-3 xl:grid-cols-4 gap-6 overflow-y-auto pr-2 pb-20" id="product-grid">
+                <!-- JS Populated: Cards -->
+            </div>
+        </div>
+
+        <!-- RIGHT: Cart Sidebar -->
+        <div class="w-1/3 bg-white shadow-xl flex flex-col h-full z-20">
+            <div class="p-6 border-b border-gray-100">
+                <h2 class="text-xl font-bold text-gray-800">Current Order</h2>
+                <p class="text-sm text-gray-400" id="order-id-display">New Transaction</p>
+            </div>
+
+            <!-- Cart Items -->
+            <div class="flex-1 overflow-y-auto p-4 space-y-4" id="cart-items">
+                <div class="flex flex-col items-center justify-center h-full text-gray-400">
+                    <svg class="w-16 h-16 mb-4 text-gray-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                    <p>No items added yet</p>
+                </div>
+            </div>
+
+            <!-- Financial Summary -->
+            <div class="p-6 bg-gray-50 border-t border-gray-100">
+                <div class="flex justify-between text-gray-600 mb-2">
+                    <span>Subtotal</span>
+                    <span id="cart-subtotal">Rp 0</span>
+                </div>
+                <div class="flex justify-between text-gray-600 mb-4">
+                    <span>Tax (10%)</span>
+                    <span id="cart-tax">Rp 0</span>
+                </div>
+                <div class="flex justify-between text-2xl font-bold text-gray-800 mb-6">
+                    <span>Total</span>
+                    <span id="cart-total">Rp 0</span>
+                </div>
+
+                <button onclick="openCheckoutModal()" id="checkout-btn" class="w-full bg-blue-600 text-white font-bold py-4 rounded-xl shadow-lg hover:bg-blue-700 hover:shadow-xl transition transform active:scale-95 disabled:bg-gray-300 disabled:shadow-none disabled:cursor-not-allowed" disabled>
+                    Charge <span id="btn-total-display">Rp 0</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Checkout Modal -->
+    <div id="checkout-modal" class="fixed inset-0 bg-gray-900 bg-opacity-60 hidden items-center justify-center z-50 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden transform transition-all scale-100">
+            <div class="bg-blue-900 p-6 text-white">
+                <h3 class="text-xl font-bold">Complete Payment</h3>
+                <p class="text-blue-200 text-sm">Transaction Details</p>
+            </div>
+
+            <div class="p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <span class="text-gray-500 font-medium">Total Amount</span>
+                    <span class="text-3xl font-bold text-gray-800" id="modal-total-display">Rp 0</span>
+                </div>
+
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-bold text-gray-700 mb-2">Payment Method</label>
+                        <div class="grid grid-cols-2 gap-3">
+                            <button type="button" onclick="selectPayment('cash')" id="btn-cash" class="payment-opt py-3 border-2 border-blue-600 bg-blue-50 text-blue-700 font-bold rounded-lg text-center">Cash</button>
+                            <button type="button" onclick="selectPayment('qris')" id="btn-qris" class="payment-opt py-3 border-2 border-gray-200 text-gray-600 font-medium rounded-lg text-center hover:border-blue-300">QRIS</button>
+                        </div>
+                        <input type="hidden" id="payment-method" value="cash">
+                    </div>
+
+                    <!-- CASH SECTION -->
+                    <div id="cash-section">
+                        <div>
+                            <label class="block text-sm font-bold text-gray-700 mb-2">Amount Received</label>
+                            <div class="relative">
+                                <span class="absolute left-4 top-3 text-gray-400 font-bold">Rp</span>
+                                <input type="number" id="amount-received" class="w-full pl-12 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 font-bold text-lg text-gray-800" placeholder="0" oninput="calculateChange()">
+                            </div>
+                            <p id="validation-msg" class="text-red-500 text-xs font-bold mt-2 hidden flex items-center">
+                                <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                Insufficient amount
+                            </p>
+                        </div>
+
+                        <div class="pt-4 border-t border-gray-100 mt-4">
+                            <div class="flex justify-between items-center">
+                                <span class="text-gray-600 font-medium">Change</span>
+                                <span class="text-xl font-bold text-green-600" id="change-display">Rp 0</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- QRIS SECTION -->
+                    <div id="qris-section" class="hidden flex flex-col items-center justify-center p-4 bg-gray-50 rounded-lg border border-gray-200">
+                        <div class="bg-white p-2 rounded shadow mb-3">
+                             <!-- Dummy QR -->
+                             <svg class="w-32 h-32 text-gray-800" fill="currentColor" viewBox="0 0 24 24"><path d="M3 3h6v6H3V3zm2 2v2h2V5H5zM3 15h6v6H3v-6zm2 2v2h2v-2H5zM15 3h6v6h-6V3zm2 2v2h2V5h-2zM3 11h2v2H3v-2zm4 2h2v2H7v-2zm4-4h2v2h-2V9zm0 8h2v2h-2v-2zm4-4h2v2h-2v-2zm4 0h2v2h-2v-2zm-4 4h2v2h-2v-2zm4 4h2v2h-2v-2z"></path></svg>
+                        </div>
+                        <p class="text-sm text-gray-600 font-medium text-center">Scan QR Code to Pay</p>
+                        <p class="text-xs text-gray-400 mt-1">Waiting for payment...</p>
+                    </div>
+                </div>
+
+                <div class="mt-8 grid grid-cols-2 gap-4">
+                    <button onclick="closeCheckoutModal()" class="py-3 px-4 bg-gray-100 text-gray-700 font-bold rounded-xl hover:bg-gray-200 transition">
+                        Cancel
+                    </button>
+                    <button id="confirm-pay-btn" onclick="submitOrder()" class="py-3 px-4 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 shadow-lg disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                        Confirm
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col space-y-2"></div>
+
+    <script>
+        // Global Toast
+        function showToast(message, type = 'error') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bgColor = type === 'success' ? 'bg-green-500' : 'bg-red-500';
+            toast.className = `${bgColor} text-white px-6 py-4 rounded-xl shadow-lg flex items-center transition duration-500 transform translate-x-full mb-2`;
+            toast.innerHTML = `<span class="font-bold mr-2">${type.toUpperCase()}:</span><span>${message}</span>`;
+            container.appendChild(toast);
+            requestAnimationFrame(() => toast.classList.remove('translate-x-full'));
+            setTimeout(() => {
+                toast.classList.add('translate-x-full');
+                toast.addEventListener('transitionend', () => toast.remove());
+            }, 3000);
+        }
+
+        // Helper for Payment Selection (Logic moved to pos.js mostly, but UI toggle here for now until moved)
+        // Wait, I said I would modify pos.js for the logic.
+        // I will keep this function simple here or move it to pos.js.
+        // Ideally, pos.js handles it. I will remove the inline script function if it conflicts.
+        // But `selectPayment` is called from HTML. It needs to be available.
+        // I will leave it here but update it to handle the UI toggle, OR better, put it in pos.js entirely.
+        // Let's rely on pos.js. I'll remove the inline `selectPayment` from here to avoid duplication if I add it to pos.js.
+    </script>
+    <script src="{{ url_for('static', filename='js/pos.js') }}"></script>
+</body>
+</html>

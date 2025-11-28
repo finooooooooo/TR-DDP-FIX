@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Receipt {{ order.transaction_code }}</title>
+    <style>
+        body {
+            font-family: 'Courier New', Courier, monospace;
+            width: 58mm;
+            margin: 0 auto;
+            background-color: white;
+            color: black;
+            font-size: 12px;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 10px;
+            border-bottom: 1px dashed black;
+            padding-bottom: 5px;
+        }
+        .header h1 {
+            font-size: 16px;
+            margin: 0;
+            font-weight: bold;
+        }
+        .meta {
+            margin-bottom: 10px;
+        }
+        .meta div {
+            display: flex;
+            justify-content: space-between;
+        }
+        .items {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 10px;
+        }
+        .items th, .items td {
+            text-align: left;
+        }
+        .items .qty {
+            width: 10%;
+        }
+        .items .desc {
+            width: 60%;
+        }
+        .items .price {
+            width: 30%;
+            text-align: right;
+        }
+        .totals {
+            border-top: 1px dashed black;
+            padding-top: 5px;
+            margin-bottom: 15px;
+        }
+        .totals div {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 2px;
+        }
+        .grand-total {
+            font-weight: bold;
+            font-size: 14px;
+            margin-top: 5px;
+        }
+        .footer {
+            text-align: center;
+            font-size: 10px;
+            margin-top: 20px;
+        }
+        @media print {
+            body { margin: 0; padding: 0; }
+            @page { margin: 0; }
+        }
+    </style>
+    <script>
+        window.onload = function() {
+            window.print();
+        }
+    </script>
+</head>
+<body>
+    <div class="header">
+        <h1>COFFEE SHOP</h1>
+        <p>Jl. Jendral Sudirman No. 1<br>Jakarta Pusat</p>
+    </div>
+
+    <div class="meta">
+        <div><span>Trx:</span> <span>{{ order.transaction_code }}</span></div>
+        <div><span>Date:</span> <span>{{ order.created_at.strftime('%Y-%m-%d %H:%M') }}</span></div>
+        <div><span>Cashier:</span> <span>{{ order.cashier_name }}</span></div>
+    </div>
+
+    <table class="items">
+        <tbody>
+            {% for item in items %}
+            <tr>
+                <td class="qty">{{ item.quantity }}x</td>
+                <td class="desc">{{ item.product_name_snapshot }}</td>
+                <td class="price">{{ item.subtotal | rupiah }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <div class="totals">
+        <div>
+            <span>Subtotal</span>
+            <span>{{ (order.total_amount - order.tax_amount) | rupiah }}</span>
+        </div>
+        <div>
+            <span>Tax (10%)</span>
+            <span>{{ order.tax_amount | rupiah }}</span>
+        </div>
+        <div class="grand-total">
+            <span>TOTAL</span>
+            <span>{{ order.total_amount | rupiah }}</span>
+        </div>
+        <div style="margin-top: 10px;">
+            <span>Pay ({{ order.payment_method | upper }})</span>
+            <span>{{ order.amount_received | rupiah }}</span>
+        </div>
+        <div>
+            <span>Change</span>
+            <span>{{ order.change_amount | rupiah }}</span>
+        </div>
+    </div>
+
+    <div class="footer">
+        <p>Thank you for visiting!<br>Please come again.</p>
+    </div>
+</body>
+</html>
